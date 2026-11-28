@@ -14,3 +14,10 @@ SentenceTransformer('clip-ViT-B-32')" \
  && find /opt/huggingface/hub -name pytorch_model.bin -exec sh -c \
     'd=$(dirname "$1"); [ -e "$d/model.safetensors" ] && rm -f "$(readlink -f "$1")" "$1"' _ {} \;
 ENV HF_HUB_OFFLINE=1
+
+COPY src/ src/
+COPY eval_docs/ eval_docs/
+COPY .cache/ .cache/
+
+EXPOSE 8000
+CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000"]
