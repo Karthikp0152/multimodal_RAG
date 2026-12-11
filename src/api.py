@@ -1,7 +1,7 @@
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -29,14 +29,22 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Multimodal RAG", lifespan=lifespan)
+# Every route lives under /api, so CloudFront can send /api/* to this server
+# and everything else (the chat page) to S3. The docs page moves too.
+app = FastAPI(
+    title="Multimodal RAG",
+    lifespan=lifespan,
+    docs_url="/api/docs",
+    openapi_url="/api/openapi.json",
+)
+router = APIRouter(prefix="/api")
 
 
 class Question(BaseModel):
     question: str
 
 
-@app.get("/health")
+@router.get("/health")
 def health():
     ready = library.get("passages", 0) > 0
     body = {
@@ -50,9 +58,12 @@ def health():
     return JSONResponse(body, status_code=200 if ready else 503)
 
 
-@app.post("/ask")
+@router.post("/ask")
 def ask(body: Question):
     selected = retrieve(body.question, library["hybrid"], use_reranking=True)
     contexts = [r["chunk"] for r in selected]
     answer = generate_answer(body.question, contexts, source_tags=True)
     return {"answer": answer, "sources": cited_sources(answer, contexts)}
+
+
+app.include_router(router)

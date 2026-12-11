@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multimodal RAG</title>
+  <style>
+    :root { --bg: #f7f7f5; --card: #fff; --ink: #1f1f1d; --muted: #6b6b66; --line: #e3e2dd; --accent: #2f5bd3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: 1.6rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin: 0 0 24px; }
+    .status { font-size: .85rem; color: var(--muted); margin-bottom: 16px; }
+    .status b { color: var(--ink); }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; padding: 12px 14px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+    button { padding: 12px 18px; font: inherit; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: wait; }
+    .examples { margin: 12px 0 24px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .examples button { background: var(--card); color: var(--ink); border: 1px solid var(--line); padding: 6px 10px; font-size: .85rem; }
+    .msg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+    .msg .q { font-weight: 600; margin-bottom: 8px; }
+    .msg .a { white-space: pre-wrap; }
+    .msg .src { margin-top: 12px; font-size: .85rem; color: var(--muted); }
+    .msg .src li { margin-bottom: 4px; }
+    .err { color: #b3261e; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Multimodal RAG</h1>
+  <p class="sub">Ask questions about the sample documents: annual report, employee handbook, IT FAQ, launch deck, a scanned invoice and a whiteboard photo.</p>
+  <div class="status" id="status">Checking the server…</div>
+
+  <form id="form">
+    <input id="q" placeholder="Ask a question…" autocomplete="off" required>
+    <button id="send" type="submit">Ask</button>
+  </form>
+  <div class="examples" id="examples">
+    <button type="button">How do I reset my password?</button>
+    <button type="button">How many vacation days do employees get?</button>
+    <button type="button">What was the total on the invoice?</button>
+  </div>
+
+  <div id="log"></div>
+</main>
+
+<script>
+  // Same address as this page: CloudFront sends /api/* to the EC2 server.
+  const API = "/api";
+  const $ = (id) => document.getElementById(id);
+
+  async function checkHealth() {
+    try {
+      const r = await fetch(`${API}/health`);
+      const h = await r.json();
+      $("status").innerHTML = h.status === "ok"
+        ? `Server ready · <b>${h.documents.length}</b> documents · <b>${h.passages}</b> passages · model <b>${h.model}</b>`
+        : "Server is starting up, try again in a minute.";
+    } catch {
+      $("status").innerHTML = '<span class="err">Server is offline.</span>';
+    }
+  }
+
+  function sourceText(s) {
+    if (typeof s === "string") return s;
+    return s.source || s.file || s.name || JSON.stringify(s);
+  }
+
+  function addMessage(question) {
+    const div = document.createElement("div");
+    div.className = "msg";
+    const q = document.createElement("div");
+    q.className = "q";
+    q.textContent = question;
+    const a = document.createElement("div");
+    a.className = "a";
+    a.textContent = "Thinking…";
+    div.append(q, a);
+    $("log").prepend(div);
+    return { div, a };
+  }
+
+  async function ask(question) {
+    $("send").disabled = true;
+    const { div, a } = addMessage(question);
+    try {
+      const r = await fetch(`${API}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      if (!r.ok) throw new Error(`Server replied ${r.status}`);
+      const data = await r.json();
+      a.textContent = data.answer;
+      if (data.sources && data.sources.length) {
+        const ul = document.createElement("ul");
+        ul.className = "src";
+        for (const s of data.sources) {
+          const li = document.createElement("li");
+          li.textContent = sourceText(s);
+          ul.append(li);
+        }
+        div.append(ul);
+      }
+    } catch (e) {
+      a.innerHTML = `<span class="err">${e.message}</span>`;
+    } finally {
+      $("send").disabled = false;
+    }
+  }
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = $("q").value.trim();
+    if (q) { ask(q); $("q").value = ""; }
+  });
+  $("examples").addEventListener("click", (e) => {
+    if (e.target.tagName === "BUTTON") ask(e.target.textContent);
+  });
+  checkHealth();
+</script>
+</body>
+</html>
