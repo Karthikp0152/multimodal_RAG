@@ -11,12 +11,12 @@
     main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
     h1 { font-size: 1.6rem; margin: 0 0 4px; }
     .sub { color: var(--muted); margin: 0 0 24px; }
-    .status { font-size: .85rem; color: var(--muted); margin-bottom: 16px; }
+    .status { font-size: .9rem; color: var(--muted); margin-bottom: 16px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
     .status b { color: var(--ink); }
     form { display: flex; gap: 8px; }
     input { flex: 1; padding: 12px 14px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
     button { padding: 12px 18px; font: inherit; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
-    button:disabled { opacity: .5; cursor: wait; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
     .examples { margin: 12px 0 24px; display: flex; flex-wrap: wrap; gap: 6px; }
     .examples button { background: var(--card); color: var(--ink); border: 1px solid var(--line); padding: 6px 10px; font-size: .85rem; }
     .msg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
@@ -35,32 +35,82 @@
 
   <form id="form">
     <input id="q" placeholder="Ask a question…" autocomplete="off" required>
-    <button id="send" type="submit">Ask</button>
+    <button id="send" type="submit" disabled>Ask</button>
   </form>
   <div class="examples" id="examples">
-    <button type="button">How do I reset my password?</button>
-    <button type="button">How many vacation days do employees get?</button>
-    <button type="button">What was the total on the invoice?</button>
+    <button type="button" disabled>How do I reset my password?</button>
+    <button type="button" disabled>How many vacation days do employees get?</button>
+    <button type="button" disabled>What was the total on the invoice?</button>
   </div>
 
   <div id="log"></div>
 </main>
 
 <script>
-  // Same address as this page: CloudFront sends /api/* to the EC2 server.
+  // Same address as this page: CloudFront sends /api/* to the EC2 server
+  // and /launch to the rag-start Lambda.
   const API = "/api";
   const $ = (id) => document.getElementById(id);
+  let launched = false;
 
-  async function checkHealth() {
+  function setReady(ready) {
+    $("send").disabled = !ready;
+    for (const b of $("examples").querySelectorAll("button")) b.disabled = !ready;
+  }
+
+  // Give up after a few seconds: a sleeping server would otherwise make
+  // CloudFront wait ~30 s before failing.
+  async function getHealth() {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
     try {
-      const r = await fetch(`${API}/health`);
+      const r = await fetch(`${API}/health`, { signal: ctrl.signal, cache: "no-store" });
+      if (!r.ok) return null;
       const h = await r.json();
-      $("status").innerHTML = h.status === "ok"
-        ? `Server ready · <b>${h.documents.length}</b> documents · <b>${h.passages}</b> passages · model <b>${h.model}</b>`
-        : "Server is starting up, try again in a minute.";
+      return h.status === "ok" ? h : null;
     } catch {
-      $("status").innerHTML = '<span class="err">Server is offline.</span>';
+      return null;
+    } finally {
+      clearTimeout(timer);
     }
+  }
+
+  function showReady(h) {
+    $("status").innerHTML =
+      `Server ready · <b>${h.documents.length}</b> documents · <b>${h.passages}</b> passages · model <b>${h.model}</b>`;
+    setReady(true);
+  }
+
+  async function launch() {
+    // Only wake the server for a person looking at the page, not a background tab.
+    if (launched || document.visibilityState !== "visible") return;
+    launched = true;
+    try { await fetch("/launch", { cache: "no-store" }); } catch {}
+  }
+
+  async function waitUntilReady() {
+    const started = Date.now();
+    while (Date.now() - started < 10 * 60 * 1000) {   // give up after 10 minutes
+      const h = await getHealth();
+      if (h) return showReady(h);
+      const secs = Math.round((Date.now() - started) / 1000);
+      $("status").innerHTML =
+        `The demo sleeps when nobody is using it, to save costs. Waking it up… ` +
+        `this usually takes 3–5 minutes <b>(${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")})</b>`;
+      await new Promise((r) => setTimeout(r, 15000));
+    }
+    $("status").innerHTML = '<span class="err">The demo did not wake up. Please refresh the page to try again.</span>';
+  }
+
+  async function start() {
+    const h = await getHealth();
+    if (h) return showReady(h);
+    if (document.visibilityState === "visible") {
+      launch();
+    } else {
+      document.addEventListener("visibilitychange", launch, { once: true });
+    }
+    waitUntilReady();
   }
 
   function sourceText(s) {
@@ -68,7 +118,8 @@
     return s.source || s.file || s.name || JSON.stringify(s);
   }
 
-  function addMessage(question) {
+  async function ask(question) {
+    setReady(false);
     const div = document.createElement("div");
     div.className = "msg";
     const q = document.createElement("div");
@@ -79,12 +130,6 @@
     a.textContent = "Thinking…";
     div.append(q, a);
     $("log").prepend(div);
-    return { div, a };
-  }
-
-  async function ask(question) {
-    $("send").disabled = true;
-    const { div, a } = addMessage(question);
     try {
       const r = await fetch(`${API}/ask`, {
         method: "POST",
@@ -107,7 +152,7 @@
     } catch (e) {
       a.innerHTML = `<span class="err">${e.message}</span>`;
     } finally {
-      $("send").disabled = false;
+      setReady(true);
     }
   }
 
@@ -117,9 +162,9 @@
     if (q) { ask(q); $("q").value = ""; }
   });
   $("examples").addEventListener("click", (e) => {
-    if (e.target.tagName === "BUTTON") ask(e.target.textContent);
+    if (e.target.tagName === "BUTTON" && !e.target.disabled) ask(e.target.textContent);
   });
-  checkHealth();
+  start();
 </script>
 </body>
 </html>
