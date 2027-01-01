@@ -1,0 +1,30 @@
+{
+  "581499fb9033559ba33b": {
+    "kind": "text",
+    "content": "Revenue by quarter, 2025 ($M)\n10.2\n11.5\n13.9\n13\nQ1\nQ2\nQ3\nQ4"
+  },
+  "e18b2cb9b8bc495a801a": {
+    "kind": "description",
+    "content": "A bar chart titled Headcount by department displays the headcount for four departments: Engineering with 198, Operations with 104, Sales with 62, and Admin with 48."
+  },
+  "c6e2879553e40f386608": {
+    "kind": "description",
+    "content": "A 3rd floor plan of the Oslo office containing six rooms: Fjord meeting room, Server room, Robot test lab, Kitchen (containing a First aid cross icon and label), Open office, and Quiet room."
+  },
+  "edf289fb0cc982f01b6a": {
+    "kind": "description",
+    "content": "Picker X2 launch timeline showing four steps with dates: Design in Feb, Prototype in Apr, Pilot - Austin in Jul, and General release in Oct."
+  },
+  "9bd11cca2617939c9197": {
+    "kind": "description",
+    "content": "Launch team organizational chart showing Ingrid Halvorsen, CEO at the top; Marcus Lee, VP Product and Sofia Brandt, VP Engineering reporting to the CEO; Aiko Tanaka, Launch Manager reporting to Marcus Lee; and Ravi Patel, Robotics Lead reporting to Sofia Brandt."
+  },
+  "0ff1f5cd8111236e7029": {
+    "kind": "text",
+    "content": "INVOICE #INV-2025-0871\n\nDate: 12 November 2025\n\nFrom: Nordic Servo Supply AS, Bergen\n\nBill to: Halvorsen Robotics, Oslo\n\nItem Qty Unit price Amount\n\nServo motor SM-220 40 $310 $12,400\n\nController board CB-9 15 $540 $8,100\n\nShipping $650\n\nTOTAL DUE: $21,150\n\nPayment due within 30 days (by 12 December 2025)"
+  },
+  "7df964dc2fcc6d22cbf2": {
+    "kind": "text",
+    "content": "SPRINT 14 RETRO\n\nWent well: new gripper calibration -> 30% fewer dropped items\n\nProblem: robot test lab is booked out every Thursday\n\nAction: Ravi books the test lab for Mondays\n\nNext demo: 6 February"
+  }
+}
