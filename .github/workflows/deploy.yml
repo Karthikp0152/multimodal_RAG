@@ -35,12 +35,7 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
-      - name: Show OIDC token claims (debug, remove later)
-        run: |
-          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
-          echo "$TOKEN" | python3 -c "import sys,json,base64; p=sys.stdin.read().split('.')[1]; p+='='*(-len(p)%4); c=json.loads(base64.urlsafe_b64decode(p)); print(json.dumps({k:c.get(k) for k in ('sub','aud','repository','ref','iss')}, indent=2))"
-
+      
       - name: Log in to AWS (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
