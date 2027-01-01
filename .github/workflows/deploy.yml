@@ -1,9 +1,9 @@
-# CI/CD for multimodal RAG: every push to the `deploy` branch
-#   1. builds the Docker image (GitHub's runners are x86, so it's amd64 natively)
-#   2. pushes it to ECR as the next version (v3, v4, ...)
-#   3. wakes the EC2 server if it's asleep (rag-start Lambda)
-#   4. tells the server, through SSM Run Command, to pull the image and restart
-#   5. publishes the chat page to S3 and clears CloudFront's cache
+# CI/CD for multimodal RAG. On every push to the `deploy` branch:
+#   changes: looks at which files the push changed
+#   app:     only if app files changed -> cached image build, push to ECR (v7, v8, ...),
+#            wake the EC2 server (rag-start), deploy it through SSM Run Command
+#   web:     only if web files changed -> upload the chat page to S3, clear CloudFront's cache
+# A README-only push runs neither. "Run workflow" (manual) runs both.
 # AWS access uses OIDC: no AWS keys are stored in GitHub.
 
 name: Deploy
@@ -29,15 +29,49 @@ env:
   INSTANCE_ID: ${{ vars.INSTANCE_ID }}   # repo variable (Settings > Secrets and variables > Actions > Variables)
 
 jobs:
-  deploy:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      - name: Check out the code (with history, to compare commits)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Work out which parts changed
+        id: filter
+        run: |
+          BEFORE="${{ github.event.before }}"
+          # Manual runs, or no usable previous commit (first push of a branch): do everything.
+          if [ "${{ github.event_name }}" != "push" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            echo "Full run"
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            echo "web=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          echo "Changed files:"; echo "$CHANGED"
+          APP=false; WEB=false
+          # A change to this workflow file runs both sides, so pipeline edits get fully tested.
+          if echo "$CHANGED" | grep -qE '^(src/|eval_docs/|\.cache/|Dockerfile$|\.dockerignore$|requirements\.txt$|\.github/workflows/deploy\.yml$)'; then APP=true; fi
+          if echo "$CHANGED" | grep -qE '^(web/|\.github/workflows/deploy\.yml$)'; then WEB=true; fi
+          echo "app=$APP, web=$WEB"
+          echo "app=$APP" >> "$GITHUB_OUTPUT"
+          echo "web=$WEB" >> "$GITHUB_OUTPUT"
+
+  app:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Check out the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Log in to AWS (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}   # repo variable: arn:aws:iam::<account>:role/github-deploy
           aws-region: ${{ env.AWS_REGION }}
@@ -47,16 +81,24 @@ jobs:
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Pick the next version tag
-        # Run 1 -> v3, run 2 -> v4, ... (v1 and v2 were pushed by hand)
+        # run number + 2 (v1 and v2 were pushed by hand). Failed or skipped runs leave gaps; that's fine.
         run: echo "TAG=v$((GITHUB_RUN_NUMBER + 2))" >> "$GITHUB_ENV"
 
-      - name: Build and push the image
+      - name: Build and push the image (reusing cached layers)
         run: |
-          IMAGE="${{ steps.ecr.outputs.registry }}/$ECR_REPOSITORY:$TAG"
-          docker build -t "$IMAGE" .
-          docker push "$IMAGE"
+          REGISTRY="${{ steps.ecr.outputs.registry }}"
+          IMAGE="$REGISTRY/$ECR_REPOSITORY:$TAG"
+          CACHE="$REGISTRY/$ECR_REPOSITORY:buildcache"
+          # A BuildKit builder that can save and load layer caches in a registry.
+          docker buildx create --use --name ci-builder
+          # Layers from earlier builds are kept in ECR under the tag "buildcache".
+          # Unchanged layers (Python, PyTorch, models) are downloaded instead of rebuilt.
+          docker buildx build \
+            --cache-from "type=registry,ref=$CACHE" \
+            --cache-to "type=registry,ref=$CACHE,mode=max,image-manifest=true,oci-mediatypes=true" \
+            -t "$IMAGE" --push .
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-          echo "REGISTRY=${{ steps.ecr.outputs.registry }}" >> "$GITHUB_ENV"
+          echo "REGISTRY=$REGISTRY" >> "$GITHUB_ENV"
 
       - name: Wake the server (if asleep)
         run: |
@@ -92,6 +134,7 @@ jobs:
           docker rm -f rag || true
           docker run -d --name rag --restart unless-stopped -p 80:8000 -e GEMINI_API_KEY="$KEY" -e LLM_PROVIDER="$PROVIDER" $IMAGE
           unset KEY
+          docker image prune -af --filter "until=72h" > /dev/null || true
           for i in $(seq 1 36); do
             if curl -sf localhost/api/health > /dev/null; then echo "Healthy: $IMAGE"; exit 0; fi
             sleep 5
@@ -123,6 +166,21 @@ jobs:
           aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
             --query StandardOutputContent --output text
           [ "$STATUS" = "Success" ] || { echo "Deploy timed out"; exit 1; }
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v5
+
+      - name: Log in to AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Publish the chat page
         run: |
