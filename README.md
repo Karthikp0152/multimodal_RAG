@@ -1,14 +1,16 @@
-# rag-project
+# Multimodal RAG: from evaluated pipeline to production on AWS
 
 A retrieval-augmented generation (RAG) system that answers questions about a single novel
 (*Pretty Reckless* by L.J. Shen, ~580k characters), built step by step and evaluated with
 [RAGAS](https://docs.ragas.io/). The project compares two chunking strategies and the effect of
 a cross-encoder reranker, adds a first multimodal step (reading the PDF's images), and documents the
-failures found along the way and how each was handled.
+failures found along the way and how each was handled. It is deployed on AWS as a public demo,
+with CI/CD and the infrastructure defined in Terraform (see [Deployment on AWS](#deployment-on-aws)).
 
 ## Contents
 
 - [Pipeline](#pipeline)
+- [Deployment on AWS](#deployment-on-aws)
 - [How the project was built (phases)](#how-the-project-was-built-phases)
 - [Evaluation setup](#evaluation-setup)
 - [Results](#results)
@@ -44,6 +46,148 @@ PDF ──► loader ──► chunker ──► embeddings ──► FAISS (den
 | Generation | `gemini-2.5-flash` on Vertex AI, temperature 0, answers only from passages, cites them, says *"You do not have enough information."* when nothing supports an answer | [src/generator.py](src/generator.py) |
 | Orchestration | Builds and caches the pipeline per chunking mode | [src/pipeline_run.py](src/pipeline_run.py) |
 | Evaluation | RAGAS over all four configurations | [src/run_evaluation.py](src/run_evaluation.py), [src/eval_data.py](src/eval_data.py) |
+
+## Deployment on AWS
+
+The RAG system runs on AWS as a public web demo. It answers questions about the six sample documents in
+[eval_docs/](eval_docs/), with citations to the passages and images it used. The deployment was
+designed the way a small production service would be: **secure by default, cheap when idle, deployed
+automatically on every push, and fully reproducible from code.**
+
+**Live demo:** https://d2017qjylh3mw2.cloudfront.net. If the server is asleep, opening the page
+wakes it, which takes 1–2 minutes.
+
+![Architecture diagram](docs/architecture.svg)
+
+### Highlights
+
+- **Pays for compute only while someone is using it.** The server stops after 30 minutes idle and
+  starts again when a visitor opens the page. Stopped, it costs about $2.40 a month (its disk).
+- **No open ports except to CloudFront, no SSH, and no long-lived AWS keys anywhere.** That includes
+  GitHub, which deploys with short-lived OIDC credentials.
+- **Push to deploy.** A path-aware GitHub Actions pipeline rebuilds and redeploys only what
+  changed: about 3.5 minutes for the app, 12 seconds for the page.
+- **All 32 AWS resources are defined in Terraform.** The stack was first built by hand, then
+  imported into Terraform. The import exposed two real bugs in the hand-built setup, and both were
+  fixed through code.
+
+### How a request flows
+
+1. The visitor opens the CloudFront address. CloudFront serves the chat page from a **private S3
+   bucket**, cached at the edge.
+2. The page calls `/api/health`. CloudFront forwards every `/api/*` request to the **EC2 server**,
+   where FastAPI runs the RAG pipeline inside Docker.
+3. If the server is stopped, the page calls `/launch`, which CloudFront routes to the **`rag-start`
+   Lambda**. It starts the instance, waits for its new public address, and updates CloudFront's
+   origin so `/api/*` points at it. The page keeps checking and opens the chat when the API is ready.
+4. On a question, the server runs hybrid search (FAISS + BM25), reranks with a cross-encoder, adds
+   matching images via CLIP, and asks Gemini for an answer with citations. The Gemini key is read
+   from **SSM Parameter Store**, never stored in code or the image.
+5. After 30 minutes without traffic, a **CloudWatch alarm** stops the server. An **EventBridge
+   schedule** also stops it every night as a backstop.
+
+### Why this architecture
+
+**Design goals:** low idle cost, no secrets in code, nothing reachable that doesn't need to be,
+automated deploys, and everything rebuildable from the repository.
+
+| Component | Role | Why it was chosen |
+|---|---|---|
+| **Docker image** with models baked in | Packages the API, the three models and the document cache | The same image runs on a laptop, in CI and on AWS. No model downloads at start-up, so it starts faster and doesn't depend on Hugging Face being available. CPU-only PyTorch and de-duplicated weights cut it from **10.5 GB to ~4 GB** |
+| **EC2** (`m7i-flex.large`, 8 GB) | Runs the container with `--restart unless-stopped` | Three models need several GB of memory held in RAM between requests. One right-sized instance is the cheapest way to hold them, and it can be stopped when idle |
+| **CloudFront** | One HTTPS address for everything, routing by path | Free HTTPS without buying a domain. Page and API share one origin, so there's no CORS, and the page is cached at the edge |
+| **Private S3 + Origin Access Control** | Hosts the static chat page | Updating the page doesn't need an image rebuild. Only this CloudFront distribution can read the bucket |
+| **Security group → CloudFront prefix list** | Firewall for the server | Port 80 accepts traffic only from CloudFront's own addresses, so nobody can bypass CloudFront and reach the server directly |
+| **Lambda `rag-start`** + Function URL | Wakes the server on demand and updates CloudFront | A stopped instance gets a new IP each start. Updating CloudFront automatically avoids an Elastic IP (~$3.60/month while stopped) and keeps the wake-up serverless and essentially free |
+| **CloudWatch alarm + EventBridge Scheduler** | Stop the server when idle and every night | Two independent safety nets, so a forgotten server can't keep running up a bill |
+| **SSM Parameter Store** (SecureString) | Stores the Gemini API key, encrypted | Free and encrypted, with access controlled by IAM. The server reads it with its own role, so the key never passes through GitHub |
+| **SSM Session Manager & Run Command** | Shell access and remote deploys | No SSH port, no key pair to leak, and every session is logged by AWS |
+| **ECR** | Private registry of versioned images | Each deploy is a numbered version, so rolling back is pulling the previous tag. Scan-on-push checks for known vulnerabilities |
+| **Least-privilege IAM roles** | One role each for the server, the Lambda, the scheduler and the pipeline | Each can do only its own job. For example, the pipeline can run commands on this one instance only, and the scheduler can only stop it |
+
+### Alternatives considered
+
+| Option | Why not (for this project) |
+|---|---|
+| **Lambda for the API** | Loading three models on every cold start would add tens of seconds per request burst. EC2 keeps them warm while in use |
+| **ECS Fargate + Application Load Balancer** | A good fit at larger scale, but the load balancer alone costs ~$16/month even with no traffic |
+| **EKS (Kubernetes)** | The control plane costs ~$73/month before any workload, which is far too much for one container |
+| **SageMaker endpoint** | Billed for as long as it runs, and built for hosting models rather than a whole app with retrieval |
+| **GPU instance** | The models are small enough for CPU. A GPU would cost several times more for little gain at demo traffic |
+| **NAT gateway + private subnet** | ~$32/month. The security group already allows only CloudFront in, so the server stays in a public subnet |
+| **Elastic IP** | Billed while the server is stopped. The Lambda's origin update does the same job for free |
+
+### CI/CD with GitHub Actions
+
+Every push to `deploy` runs [.github/workflows/deploy.yml](.github/workflows/deploy.yml). It has
+three jobs:
+
+| Job | Runs when | What it does |
+|---|---|---|
+| `changes` | Always | Compares the commit with the previous one and decides which of the other jobs are needed |
+| `app` | `src/`, `eval_docs/`, `Dockerfile` or `requirements.txt` changed | Builds the image, reusing cached layers stored in ECR, and pushes a new version tag. Then it wakes the server if it's asleep and deploys through SSM Run Command, where the server pulls the image, reads its key and restarts the container |
+| `web` | `web/` changed | Uploads the page to S3 and invalidates the CloudFront cache |
+
+- **No stored AWS keys.** GitHub logs in with **OpenID Connect**: AWS trusts GitHub's signed token
+  and issues one-hour credentials for a role that only accepts this repository's `deploy` branch.
+- **Least privilege.** The pipeline can push to one ECR repository, upload to one bucket,
+  invalidate one distribution and run commands on one instance, and nothing else.
+- **Fast feedback.** Path filtering means a page change deploys in seconds and a README change
+  deploys nothing.
+
+### Infrastructure as code with Terraform
+
+The whole stack lives in [infra/terraform/](infra/terraform/):
+
+| File | Contents |
+|---|---|
+| `ec2.tf`, `network.tf` | Server, security group (CloudFront prefix list) |
+| `web.tf` | S3 bucket, bucket policy, Origin Access Control, CloudFront with its three routes |
+| `lambda.tf` + `lambda/rag_start/` | The wake-up function (code included), its Function URL and permissions |
+| `iam.tf` | GitHub OIDC provider and every role and policy |
+| `ecr.tf`, `operations.tf` | Registry and lifecycle rule, parameter, log group, idle alarm, nightly schedule, budget |
+
+**What Terraform brings here:**
+- **Reproducibility.** `terraform apply` builds the same stack in any AWS account, in minutes, with
+  no console clicking. Resources refer to each other (`aws_instance.rag_server.id`) rather than
+  using hard-coded IDs, so nothing is tied to one account.
+- **Reviewed changes.** Every change shows up in `terraform plan` before it happens, and lives in
+  Git with a commit message.
+- **Drift detection.** `terraform plan` compares the code with what's really in AWS. That's how the
+  two bugs below were found.
+- **Clean teardown.** `terraform destroy` removes everything, so nothing is left running and
+  billing.
+
+**How it was adopted:** the stack was first built by hand in the AWS console, to learn each
+service. It was then **imported** into Terraform in three rounds. After each round, `terraform plan`
+had to report *"No changes"* before continuing, which proved the code matched reality exactly.
+
+**Importing surfaced two real bugs:**
+1. **Rollback was impossible.** The ECR lifecycle rule was still the console default, *"expire
+   images older than 1 day"*, instead of *"keep the last 3 versions"*, so previous versions were
+   being deleted.
+2. **The nightly stop had never worked.** The scheduler's IAM policy still contained a placeholder
+   instance ID, so every 11 pm stop was denied. Only the idle alarm had been protecting the budget.
+
+**Deliberate details:**
+- State is stored in a **versioned, private S3 bucket** with S3-native locking, so there's one
+  copy, old versions can be restored, and two runs can't overlap.
+- Fields that automation changes on purpose use `ignore_changes`. For example, `rag-start` rewrites
+  the CloudFront origin on every start, and `terraform apply` must not undo that.
+- The **Gemini key is kept out of Terraform**, because it would sit in plain text in the state
+  file. It's created once, by hand, in Parameter Store.
+
+### Trade-offs and next steps
+
+- **Cold start:** the first visitor after a stop waits 1–2 minutes. That's the price of near-zero
+  idle cost.
+- **Single instance, single region:** there's no high availability. An Auto Scaling group behind
+  a load balancer would fix that, at a fixed monthly cost.
+- **HTTP between CloudFront and the server:** there's no certificate on the server without a
+  custom domain. The security group limits that hop to CloudFront. A domain with ACM would enable
+  HTTPS end to end.
+- **Planned:** letting visitors upload their own files (S3 + DynamoDB, auto-deleted after 24 hours),
+  rate limiting, and a scheduled `terraform plan` in CI to catch drift automatically.
 
 ## How the project was built (phases)
 
@@ -100,6 +244,11 @@ passages (see [Looking at images](#looking-at-images-when-answering-step-3)).
 Steps 2 and 3 had only been checked by hand on a few samples. Built a scored evaluation on six
 purpose-made documents of different types, comparing text only, image reading, and images in
 answers (see [Evaluation on other file types](#evaluation-on-other-file-types-step-4)).
+
+### Phase 11: Deployment on AWS (Nov – Jan)
+Wrapped the pipeline in a FastAPI service, packaged it with Docker, and deployed it on AWS behind
+CloudFront, with automatic sleep and wake, GitHub Actions CI/CD over OIDC, and the whole stack
+imported into Terraform (see [Deployment on AWS](#deployment-on-aws)).
 
 ## Evaluation setup
 
@@ -643,3 +792,14 @@ cached in `.cache/image_text.json`, so later runs make none.
 
 Per-question scores are written to `results/<config>_<timestamp>.csv` and averages to
 `results/summary_<timestamp>.csv`. Older runs and logs are kept in [eval_logs/](eval_logs/).
+
+### Running the API locally (Docker)
+
+```bash
+docker build -t rag-app .
+docker run -p 8000:8000 --env-file .env rag-app
+# then open http://localhost:8000/api/docs
+```
+
+Deployment to AWS happens on `git push` to the `deploy` branch (see [CI/CD](#cicd-with-github-actions)).
+Infrastructure changes are made in `infra/terraform/` with `terraform plan` and `terraform apply`.

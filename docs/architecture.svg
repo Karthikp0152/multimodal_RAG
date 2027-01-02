@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/>
+    </marker>
+    <style>
+      .t{font-size:15px;font-weight:600;fill:#0f172a}
+      .s{font-size:12px;fill:#475569}
+      .l{font-size:12px;font-weight:600;fill:#334155}
+      .h{font-size:13px;font-weight:700;fill:#64748b;letter-spacing:1px}
+      .ln{stroke:#475569;stroke-width:1.6;fill:none}
+      .or{stroke:#c2410c;stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+    </style>
+  </defs>
+  <rect width="1280" height="800" fill="#ffffff"/>
+  <text x="40" y="44" font-size="24" font-weight="700" fill="#0f172a">Multimodal RAG on AWS</text>
+  <text x="40" y="68" class="s">Serverless front door, one right-sized server that sleeps when idle, push-to-deploy CI/CD, everything in Terraform</text>
+
+  <!-- CI/CD band -->
+  <rect x="40" y="90" width="1200" height="96" rx="12" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="58" y="112" class="h">CI/CD</text>
+  <rect x="60" y="122" width="200" height="50" rx="8" fill="#fff" stroke="#8b5cf6"/>
+  <text x="160" y="143" text-anchor="middle" class="t">GitHub Actions</text>
+  <text x="160" y="161" text-anchor="middle" class="s">git push → deploy branch</text>
+  <rect x="320" y="122" width="210" height="50" rx="8" fill="#fff" stroke="#8b5cf6"/>
+  <text x="425" y="143" text-anchor="middle" class="t">IAM role via OIDC</text>
+  <text x="425" y="161" text-anchor="middle" class="s">temporary creds, no stored keys</text>
+  <path d="M260,147 H316" class="ln" marker-end="url(#a)"/>
+  <path d="M530,147 H586" class="ln" marker-end="url(#a)"/>
+  <rect x="590" y="122" width="200" height="50" rx="8" fill="#fff" stroke="#8b5cf6"/>
+  <text x="690" y="143" text-anchor="middle" class="t">Build &amp; push image</text>
+  <text x="690" y="161" text-anchor="middle" class="s">to ECR, with layer cache</text>
+  <rect x="810" y="122" width="200" height="50" rx="8" fill="#fff" stroke="#8b5cf6"/>
+  <text x="910" y="143" text-anchor="middle" class="t">Deploy to EC2</text>
+  <text x="910" y="161" text-anchor="middle" class="s">via SSM Run Command</text>
+  <rect x="1030" y="122" width="190" height="50" rx="8" fill="#fff" stroke="#8b5cf6"/>
+  <text x="1125" y="143" text-anchor="middle" class="t">Publish page</text>
+  <text x="1125" y="161" text-anchor="middle" class="s">S3 + CloudFront invalidation</text>
+
+  <!-- AWS frame -->
+  <rect x="290" y="210" width="950" height="540" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6 5"/>
+  <text x="308" y="234" class="h">AWS · us-east-2 · defined in Terraform (32 resources)</text>
+
+  <!-- Visitor -->
+  <rect x="50" y="395" width="170" height="60" rx="30" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="135" y="421" text-anchor="middle" class="t">Visitor</text>
+  <text x="135" y="439" text-anchor="middle" class="s">browser</text>
+  <path d="M220,425 H326" class="ln" marker-end="url(#a)"/>
+  <text x="255" y="415" text-anchor="middle" class="l">HTTPS</text>
+
+  <!-- CloudFront -->
+  <rect x="330" y="370" width="190" height="110" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="425" y="405" text-anchor="middle" class="t">CloudFront</text>
+  <text x="425" y="425" text-anchor="middle" class="s">one HTTPS address</text>
+  <text x="425" y="442" text-anchor="middle" class="s">path-based routing</text>
+  <text x="425" y="459" text-anchor="middle" class="s">edge caching for the page</text>
+
+  <!-- S3 -->
+  <rect x="650" y="255" width="210" height="64" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="755" y="282" text-anchor="middle" class="t">S3 bucket (private)</text>
+  <text x="755" y="301" text-anchor="middle" class="s">chat page · Origin Access Control</text>
+
+  <!-- EC2 + SG -->
+  <rect x="632" y="360" width="246" height="150" rx="12" fill="none" stroke="#dc2626" stroke-dasharray="4 4"/>
+  <text x="640" y="376" font-size="11" fill="#dc2626" font-weight="600">Security group: CloudFront IPs only</text>
+  <rect x="650" y="385" width="210" height="110" rx="10" fill="#fff" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="755" y="410" text-anchor="middle" class="t">EC2 m7i-flex.large</text>
+  <text x="755" y="429" text-anchor="middle" class="s">Docker · FastAPI (/api)</text>
+  <text x="755" y="446" text-anchor="middle" class="s">FAISS + BM25 hybrid search</text>
+  <text x="755" y="463" text-anchor="middle" class="s">cross-encoder reranker · CLIP</text>
+  <text x="755" y="480" text-anchor="middle" class="s">no SSH · Session Manager</text>
+
+  <!-- Lambda -->
+  <rect x="650" y="560" width="210" height="64" rx="10" fill="#fff" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="755" y="587" text-anchor="middle" class="t">Lambda rag-start</text>
+  <text x="755" y="606" text-anchor="middle" class="s">Function URL · wakes the server</text>
+
+  <!-- CloudFront routes -->
+  <path d="M520,395 C590,395 590,287 646,287" class="ln" marker-end="url(#a)"/>
+  <text x="585" y="300" class="l">/</text>
+  <path d="M520,430 H646" class="ln" marker-end="url(#a)"/>
+  <text x="560" y="422" class="l">/api/*</text>
+  <path d="M520,460 C590,460 590,592 646,592" class="ln" marker-end="url(#a)"/>
+  <text x="560" y="585" class="l">/launch</text>
+
+  <!-- Lambda actions -->
+  <path d="M790,560 V514" class="or" marker-end="url(#o)"/>
+  <text x="798" y="543" font-size="12" font-weight="600" fill="#c2410c">start instance</text>
+  <path d="M650,612 C470,640 425,560 425,484" class="or" marker-end="url(#o)"/>
+  <text x="440" y="652" font-size="12" font-weight="600" fill="#c2410c">point origin at new address</text>
+
+  <!-- Right side -->
+  <rect x="980" y="330" width="230" height="56" rx="10" fill="#fff" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="1095" y="354" text-anchor="middle" class="t">ECR</text>
+  <text x="1095" y="372" text-anchor="middle" class="s">versioned images · keep last 3</text>
+  <rect x="980" y="405" width="230" height="56" rx="10" fill="#fff" stroke="#db2777" stroke-width="1.5"/>
+  <text x="1095" y="429" text-anchor="middle" class="t">SSM Parameter Store</text>
+  <text x="1095" y="447" text-anchor="middle" class="s">encrypted API key (SecureString)</text>
+  <rect x="980" y="480" width="230" height="56" rx="10" fill="#fff" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="1095" y="504" text-anchor="middle" class="t">Gemini API</text>
+  <text x="1095" y="522" text-anchor="middle" class="s">answer generation (external)</text>
+  <path d="M860,405 C920,405 920,358 976,358" class="ln" marker-end="url(#a)"/>
+  <text x="890" y="378" class="l">pull</text>
+  <path d="M860,433 H976" class="ln" marker-end="url(#a)"/>
+  <text x="893" y="426" class="l">read</text>
+  <path d="M860,470 C920,470 920,508 976,508" class="ln" marker-end="url(#a)"/>
+  <text x="884" y="502" class="l">prompt</text>
+
+  <!-- Cost controls -->
+  <text x="308" y="668" class="h">COST CONTROLS</text>
+  <rect x="308" y="678" width="215" height="54" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="415" y="701" text-anchor="middle" class="t">CloudWatch alarm</text>
+  <text x="415" y="719" text-anchor="middle" class="s">idle 30 min → stop EC2</text>
+  <rect x="537" y="678" width="215" height="54" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="644" y="701" text-anchor="middle" class="t">EventBridge Scheduler</text>
+  <text x="644" y="719" text-anchor="middle" class="s">11 pm nightly → stop EC2</text>
+  <rect x="766" y="678" width="215" height="54" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="873" y="701" text-anchor="middle" class="t">AWS Budgets</text>
+  <text x="873" y="719" text-anchor="middle" class="s">$15/month alerts</text>
+  <rect x="995" y="678" width="215" height="54" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="1102" y="701" text-anchor="middle" class="t">Lifecycle rules</text>
+  <text x="1102" y="719" text-anchor="middle" class="s">ECR last 3 · logs 7 days</text>
+
+  <text x="40" y="782" class="s">Terraform state: versioned private S3 bucket with S3-native locking · Deploy role limited to one repo and branch · Every IAM role least-privilege</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo2MDVkNGIxZC05NGY3LTQzOWYtODBlYi1mNDlkMDIwOTUzYTcAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJKV+qbj2BByTZqW3BhFGJMAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozNDU0ZWQzNC1hMjIzLTQ4NjAtOWY2Zi04NjE2MGZkNTQ2YmZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoQeAnWKA+FwTNqCsda3pMagAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggAf5Gdg9h7nUUswpvQo4Kdp8Sa4HxnN1qR6tjNIgXkaWkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaAvk82BtKPEN8ye5Y/o7dkMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIKzf1S/5yiO543d9/PspGPWM8SCsX0gpO5YjLh/HxeXrZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSFtZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjYwNWQ0YjFkLTk0ZjctNDM5Zi04MGViLWY0OWQwMjA5NTNhNy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjEwYjc5NjJmLTQ4MTktNDgxZC1iODllLTEzYmUzYmJiZTVlMHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAB/kZ2D2HudRSzCm9Cjgp2nxJrgfGc3WpHq2M0iBeRpaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggLcETNIKMkpwpPcvu9iRD46nw8oAlDny6g5FLHj6DwJ2iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggsO/QNKKFSRHIniye4D2/TVtTaaXnzlbLPWj+503H7d90Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQAdu+6/oLlkZT8Tl++IzA4GmbRy3AguAT+OZPGF+/pq8dZbi8ka65wl4otLuwCpq9oTm496M34/2lrNEdKf9ktw=</c2pa:manifest></metadata></svg>
