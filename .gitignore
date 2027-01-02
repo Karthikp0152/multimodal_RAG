@@ -4,3 +4,10 @@ __pycache__/
 .env
 data/*.pdf
 *.log
+
+# Terraform
+infra/terraform/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfplan
