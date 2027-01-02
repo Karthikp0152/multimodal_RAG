@@ -13,3 +13,4 @@ crash.log
 *.tfplan
 infra/terraform/terraform.tfvars
 infra/terraform/.build/
+.DS_Store
