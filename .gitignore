@@ -12,3 +12,4 @@ infra/terraform/.terraform/
 crash.log
 *.tfplan
 infra/terraform/terraform.tfvars
+infra/terraform/.build/

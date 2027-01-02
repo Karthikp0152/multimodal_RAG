@@ -8,6 +8,10 @@ terraform {
       source  = "hashicorp/aws"   # the AWS provider plugin, downloaded by `terraform init`
       version = "~> 6.0"          # any 6.x version
     }
+    archive = {
+      source  = "hashicorp/archive"   # zips the Lambda's code
+      version = "~> 2.4"
+    }
   }
 
   # Remote state: Terraform's memory lives in S3, not on this laptop or in Git.
@@ -36,10 +40,4 @@ data "aws_caller_identity" "current" {}
 
 locals {
   account_id = data.aws_caller_identity.current.account_id
-
-  # Until the EC2 server and CloudFront are imported (later batches), they are referenced
-  # through variables; afterwards these become references like aws_instance.rag_server.id.
-  instance_arn     = "arn:aws:ec2:${var.region}:${local.account_id}:instance/${var.instance_id}"
-  distribution_arn = "arn:aws:cloudfront::${local.account_id}:distribution/${var.distribution_id}"
-  rag_start_arn    = "arn:aws:lambda:${var.region}:${local.account_id}:function:rag-start"
 }

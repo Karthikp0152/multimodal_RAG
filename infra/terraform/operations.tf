@@ -16,10 +16,10 @@ resource "aws_cloudwatch_log_group" "rag_start" {
 # Stop the server after 30 idle minutes (CPU <= 5% for 6 x 5 min).
 resource "aws_cloudwatch_metric_alarm" "idle_stop" {
   alarm_name          = "rag-server-idle-stop"
-  alarm_description   = "Alarm on instance ${var.instance_id}: Triggered when CPUUtilization <= 5 for 6 consecutive 5-minute periods."
+  alarm_description   = "Alarm on instance ${aws_instance.rag_server.id}: Triggered when CPUUtilization <= 5 for 6 consecutive 5-minute periods."
   namespace           = "AWS/EC2"
   metric_name         = "CPUUtilization"
-  dimensions          = { InstanceId = var.instance_id }
+  dimensions          = { InstanceId = aws_instance.rag_server.id }
   statistic           = "Average"
   period              = 300
   evaluation_periods  = 6
@@ -43,7 +43,7 @@ resource "aws_scheduler_schedule" "nightly_stop" {
   target {
     arn      = "arn:aws:scheduler:::aws-sdk:ec2:stopInstances"
     role_arn = aws_iam_role.scheduler.arn
-    input    = jsonencode({ InstanceIds = [var.instance_id] })
+    input    = jsonencode({ InstanceIds = [aws_instance.rag_server.id] })
 
     retry_policy {
       maximum_event_age_in_seconds = 86400

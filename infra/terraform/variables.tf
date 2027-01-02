@@ -6,14 +6,8 @@ variable "region" {
   default     = "us-east-2"
 }
 
-variable "instance_id" {
-  description = "The EC2 server's ID (temporary input until the server itself is imported)"
-  type        = string
-  default     = "i-0c92efa9231000532"
-}
-
 variable "distribution_id" {
-  description = "The CloudFront distribution's ID (temporary input until it is imported)"
+  description = "CloudFront distribution ID passed to the rag-start Lambda. Kept as an input because the distribution and the Lambda refer to each other (a reference would be a cycle). In a fresh account: apply, then set this to the new ID and apply again."
   type        = string
   default     = "E1EUK2W0P16UB6"
 }
@@ -33,4 +27,10 @@ variable "github_oidc_subject" {
 variable "budget_email" {
   description = "Where budget alerts are emailed. Set in terraform.tfvars (kept out of Git)."
   type        = string
+}
+
+variable "ami_id" {
+  description = "Amazon Linux 2023 (x86_64) image the server was launched from (changes are ignored on the running server)"
+  type        = string
+  default     = "ami-0e46f1bab509edbe1"
 }

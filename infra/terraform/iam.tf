@@ -62,7 +62,7 @@ resource "aws_iam_role_policy" "github_deploy" {
         Sid      = "WakeTheServer"
         Effect   = "Allow"
         Action   = "lambda:InvokeFunction"
-        Resource = local.rag_start_arn
+        Resource = aws_lambda_function.rag_start.arn
       },
       {
         Sid    = "CheckServerAndCommandStatus"
@@ -80,7 +80,7 @@ resource "aws_iam_role_policy" "github_deploy" {
         Effect = "Allow"
         Action = "ssm:SendCommand"
         Resource = [
-          local.instance_arn,
+          aws_instance.rag_server.arn,
           "arn:aws:ssm:${var.region}::document/AWS-RunShellScript",
         ]
       },
@@ -88,13 +88,13 @@ resource "aws_iam_role_policy" "github_deploy" {
         Sid      = "UploadThePage"
         Effect   = "Allow"
         Action   = "s3:PutObject"
-        Resource = "arn:aws:s3:::${var.web_bucket_name}/*"
+        Resource = "${aws_s3_bucket.web.arn}/*"
       },
       {
         Sid      = "ClearCloudFrontCache"
         Effect   = "Allow"
         Action   = "cloudfront:CreateInvalidation"
-        Resource = local.distribution_arn
+        Resource = aws_cloudfront_distribution.site.arn
       },
     ]
   })
@@ -182,19 +182,19 @@ resource "aws_iam_role_policy" "rag_start" {
         Sid      = "StartOnlyTheRagServer"
         Effect   = "Allow"
         Action   = "ec2:StartInstances"
-        Resource = local.instance_arn
+        Resource = aws_instance.rag_server.arn
       },
       {
         Sid      = "UpdateOnlyTheRagSite"
         Effect   = "Allow"
         Action   = ["cloudfront:GetDistributionConfig", "cloudfront:UpdateDistribution"]
-        Resource = local.distribution_arn
+        Resource = aws_cloudfront_distribution.site.arn
       },
       {
         Sid      = "InvokeItselfInBackground"
         Effect   = "Allow"
         Action   = "lambda:InvokeFunction"
-        Resource = local.rag_start_arn
+        Resource = aws_lambda_function.rag_start.arn
       },
     ]
   })
@@ -227,7 +227,7 @@ resource "aws_iam_role_policy" "scheduler" {
     Statement = [{
       Effect   = "Allow"
       Action   = "ec2:StopInstances"
-      Resource = local.instance_arn   # was a leftover placeholder (i-YOUR-INSTANCE-ID) in the console version
+      Resource = aws_instance.rag_server.arn   # was a leftover placeholder (i-YOUR-INSTANCE-ID) in the console version
     }]
   })
 }

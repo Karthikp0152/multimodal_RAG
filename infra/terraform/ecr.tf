@@ -1,8 +1,3 @@
-import {
-  to = aws_ecr_repository.rag_app
-  id = "rag-app"
-}
-
 resource "aws_ecr_repository" "rag_app" {
   name                 = "rag-app"
   image_tag_mutability = "MUTABLE"
@@ -18,11 +13,6 @@ resource "aws_ecr_repository" "rag_app" {
   tags = {
     Project = "multimodal-rag"
   }
-}
-
-import {
-  to = aws_ecr_lifecycle_policy.rag_app
-  id = "rag-app"
 }
 
 # Keep only the newest 3 version tags (v*). Untagged entries and the "buildcache" tag
